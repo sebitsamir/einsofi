@@ -1,0 +1,10 @@
+{
+  "name": "@einsofi/backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Einsofi API workspace. Application code begins in Phase 2.",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

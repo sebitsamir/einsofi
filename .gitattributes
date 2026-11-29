@@ -1,0 +1,22 @@
+# Normalize every text file to LF inside the repository.
+# This prevents Windows CRLF from creating phantom diffs against Linux/macOS/CI.
+* text=auto eol=lf
+
+# Windows shell scripts must keep CRLF to execute correctly.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary assets: never attempt line-ending conversion or text diffs.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+
+# Lockfile is generated. Keep LF and hide it from GitHub diff noise.
+package-lock.json text eol=lf linguist-generated=true

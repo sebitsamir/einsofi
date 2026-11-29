@@ -1,0 +1,3 @@
+# Runs automatically before every commit.
+# If lint or formatting fails on staged files, the commit is aborted.
+npx lint-staged
