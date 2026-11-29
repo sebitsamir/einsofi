@@ -1,21 +1,25 @@
 // Composition: WHAT the API does. No port, no network, no process concerns.
-//
-// Exported as a factory so tests can build isolated app instances without
-// binding a socket. Importing this file must never start a server.
-//
-// Middleware order is a security decision. Later phases insert security,
-// rate limiting, validation, and error handling at the marked positions.
+// A factory, so tests can build isolated instances without binding a socket.
+// Middleware order is a security decision, not a preference.
 import express from 'express';
 import type { Application } from 'express';
+import { env } from './config/env';
+import { requestContext } from './middleware/requestContext';
 import { healthRouter } from './modules/health/health.routes';
 
 export const createApp = (): Application => {
   const app = express();
 
-  // Remove the framework fingerprint from response headers.
   app.disable('x-powered-by');
 
-  // Phase 3: request context. Phase 4: security perimeter. Phase 5: validation.
+  // Trust exactly N proxy hops. `true` would trust ANY X-Forwarded-For header
+  // and let a caller forge their IP to defeat rate limiting.
+  app.set('trust proxy', env.TRUST_PROXY_HOPS);
+
+  // 1. Correlation ID first, so every later log line can reference it.
+  app.use(requestContext);
+
+  // Phase 4: security perimeter. Phase 5: validation.
 
   // Versioned mount: the contract can evolve at /v2 without breaking clients.
   app.use('/api/v1', healthRouter);
