@@ -1,14 +1,16 @@
-// Perimeter controls: security headers, exact-origin CORS, JSON body parsing
-// with a hard size cap, and HTTP parameter-pollution protection.
-//
-// These run before routes. Hostile traffic should be rejected before it can
-// reach business logic.
-import express from 'express';
+/**
+ * Perimeter policy: security headers, exact-origin CORS, and parameter-pollution
+ * protection. These run before routes so hostile traffic is rejected cheaply.
+ *
+ * Rejections are thrown as AppError and formatted by the central error handler,
+ * so there is exactly one error envelope in the whole API.
+ */
 import helmet from 'helmet';
 import cors from 'cors';
 import hpp from 'hpp';
-import type { Request, Response, NextFunction, RequestHandler } from 'express';
+import type { RequestHandler } from 'express';
 import { env } from '../config/env';
+import { AppError } from '../utils/AppError';
 
 // This is a JSON API. It should never render, frame, or load anything.
 export const securityHeaders = helmet({
@@ -27,14 +29,17 @@ export const securityHeaders = helmet({
   hsts: { maxAge: 31_536_000, includeSubDomains: true, preload: true },
 });
 
-// CORS package handles allowed origins and preflight headers.
-// Disallowed origins are rejected by the middleware below with structured JSON.
-const corsDelegate = cors({
+/**
+ * Exact-origin allowlist. No wildcards, no substring matching.
+ * credentials:false because this API uses no cookies, which removes the CSRF surface.
+ * A denied origin passes an AppError to next(), producing a structured 403.
+ */
+export const corsPolicy: RequestHandler = cors({
   origin(origin, callback) {
     if (!origin || env.corsOrigins.includes(origin)) {
       return callback(null, true);
     }
-    return callback(null, false);
+    callback(new AppError(403, 'ORIGIN_DENIED', 'This origin is not allowed to call the API.'));
   },
   methods: ['GET', 'POST', 'OPTIONS'],
   allowedHeaders: ['Content-Type'],
@@ -43,63 +48,5 @@ const corsDelegate = cors({
   optionsSuccessStatus: 204,
 });
 
-const rejectDisallowedOrigin = (req: Request, res: Response, next: NextFunction): void => {
-  const origin = req.headers.origin;
-
-  if (origin && !env.corsOrigins.includes(origin)) {
-    res.status(403).json({
-      error: {
-        code: 'ORIGIN_DENIED',
-        message: 'This origin is not allowed to call the API.',
-        requestId: req.requestId,
-      },
-    });
-    return;
-  }
-
-  next();
-};
-
-export const corsPolicy: RequestHandler[] = [corsDelegate, rejectDisallowedOrigin];
-
-// Body parser with a hard cap. Errors are converted to JSON here so clients
-// never receive an HTML stack trace from the parser.
-const jsonParser = express.json({ limit: env.BODY_LIMIT_BYTES });
-
-export const parseJsonBody: RequestHandler = (req: Request, res: Response, next: NextFunction) => {
-  jsonParser(req, res, (err?: unknown) => {
-    if (!err) {
-      next();
-      return;
-    }
-
-    const type = (err as { type?: string } | null)?.type;
-
-    if (type === 'entity.too.large') {
-      res.status(413).json({
-        error: {
-          code: 'PAYLOAD_TOO_LARGE',
-          message: `Request body exceeds the ${env.BODY_LIMIT_BYTES} byte limit.`,
-          requestId: req.requestId,
-        },
-      });
-      return;
-    }
-
-    if (type === 'entity.parse.failed') {
-      res.status(400).json({
-        error: {
-          code: 'MALFORMED_JSON',
-          message: 'Request body is not valid JSON.',
-          requestId: req.requestId,
-        },
-      });
-      return;
-    }
-
-    next(err);
-  });
-};
-
-// Reject duplicated query parameters used in pollution attacks.
+// Reject duplicated query parameters (?a=1&a=2) used in pollution attacks.
 export const parameterPollutionGuard = hpp();
