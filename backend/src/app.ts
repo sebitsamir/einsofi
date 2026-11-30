@@ -14,6 +14,7 @@ import { securityHeaders, corsPolicy, parameterPollutionGuard } from './middlewa
 import { globalRateLimiter } from './middleware/rateLimit';
 import { notFoundHandler, errorHandler } from './middleware/errorHandler';
 import { healthRouter } from './modules/health/health.routes';
+import { contactRouter } from './modules/contact/contact.routes';
 
 export const createApp = (): Application => {
   const app = express();
@@ -43,6 +44,7 @@ export const createApp = (): Application => {
 
   // 5. Versioned routes. The contract can evolve at /v2 without breaking clients.
   app.use('/api/v1', healthRouter);
+  app.use('/api/v1/contact', contactRouter);
 
   // 6. Terminal handlers. These MUST stay last: Express walks the chain in order.
   app.use(notFoundHandler);
