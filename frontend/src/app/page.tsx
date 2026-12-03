@@ -1,5 +1,8 @@
 import { Navbar } from '@/components/layout/Navbar';
 import { Hero } from '@/components/sections/Hero';
+import { Services } from '@/components/sections/Services';
+import { Work } from '@/components/sections/Work';
+import { Process } from '@/components/sections/Process';
 
 export default function HomePage() {
   return (
@@ -7,7 +10,9 @@ export default function HomePage() {
       <Navbar />
       <main>
         <Hero />
-        {/* Future sections will go here */}
+        <Services />
+        <Work />
+        <Process />
       </main>
     </>
   );
