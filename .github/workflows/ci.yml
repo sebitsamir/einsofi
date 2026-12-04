@@ -1,0 +1,39 @@
+name: Einsofi CI Pipeline
+
+# Trigger this workflow on every push to main and every Pull Request
+on:
+  push:
+    branches: ['main']
+  pull_request:
+    branches: ['main']
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest # Use a standard Linux cloud runner
+
+    strategy:
+      matrix:
+        node-version: [22.x] # Match your local Node version
+
+    steps:
+      # 1. Download the code from GitHub
+      - uses: actions/checkout@v4
+
+      # 2. Install the specific Node.js version
+      - name: Use Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm' # Cache dependencies to speed up future runs
+
+      # 3. Install dependencies
+      - name: Install dependencies
+        run: npm ci # 'ci' is stricter and faster than 'install' for CI environments
+
+      # 4. Run the safety checks (Format, Lint, Typecheck)
+      - name: Run verification checks
+        run: npm run verify
+
+      # 5. Run the automated tests
+      - name: Run backend tests
+        run: npm run test
