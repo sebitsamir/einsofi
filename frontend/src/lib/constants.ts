@@ -13,8 +13,8 @@ export const SITE = {
 /** Navigation links — used by Navbar and Footer */
 export const NAV_LINKS = [
   { label: 'Home', href: '#home' },
-  { label: 'About', href: '#about' },
-  { label: 'Skills', href: '#skills' },
-  { label: 'Projects', href: '#projects' },
+  { label: 'Services', href: '#services' },
+  { label: 'Work', href: '#projects' },
+  { label: 'Process', href: '#process' },
   { label: 'Contact', href: '#contact' },
 ] as const;
