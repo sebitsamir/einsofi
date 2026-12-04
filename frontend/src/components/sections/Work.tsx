@@ -2,6 +2,7 @@ import { Section } from '@/components/layout/Section';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { Badge } from '@/components/ui/Badge';
 import { cn } from '@/lib/utils';
+import Image from 'next/image';
 
 const categories = ['All', 'Web', 'Mobile', 'AI'] as const;
 
@@ -69,11 +70,13 @@ export function Work() {
             )}
           >
             {/* Image Container - PDF Ch.6: 16:9 aspect ratio */}
-            <div className="aspect-video w-full overflow-hidden bg-[var(--bg-secondary)]">
-              <img
+            <div className="aspect-video w-full overflow-hidden bg-[var(--bg-secondary)] relative">
+              <Image
                 src={project.image}
                 alt={project.title}
-                className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                fill
+                className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                 loading="lazy"
               />
             </div>
